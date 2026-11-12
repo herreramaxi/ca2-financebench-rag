@@ -1,0 +1,60 @@
+[project]
+name = "ca2_rag"
+version = "0.1.0"
+description = "Add your description here"
+readme = "README.md"
+authors = [
+    { name = "herreramaxi", email = "herreramaxi@gmail.com" }
+]
+requires-python = ">=3.13"
+dependencies = [
+    "torch>=2.11.0",
+    "cryptography>=50.0.2",
+    "datasets>=5.2.0",
+    "dotenv>=0.9.9",
+    "faiss-cpu>=1.16.0",
+    "ipywidgets>=8.1.9",
+    "langchain>=1.4.10",
+    # Ragas 0.4.3 imports the Vertex AI module provided by 0.4.1.
+    "langchain-community==0.4.1",
+    "langchain-groq>=1.1.3",
+    "langchain-huggingface>=1.2.3",
+    "langchain-openai>=1.7.4",
+    "pandas>=3.1.1",
+    "pymupdf>=2.1",
+    "pypdf>=7.0.1",
+    "ragas>=0.4.3",
+    "sentence-transformers>=6.3.0",
+    "tqdm>=4.70.1",
+    "langchain-deepseek>=1.1.1",
+    "plotly>=7.1.0",
+    "nbformat>=5.11.1",
+]
+
+[project.scripts]
+ca2 = "ca2:main"
+
+[build-system]
+requires = ["uv_build>=0.13.7,<0.14.0"]
+build-backend = "uv_build"
+
+[dependency-groups]
+dev = [
+    "ipykernel>=7.4.0",
+]
+
+[tool.uv.sources]
+torch = [
+    { index = "pytorch-cu128", marker = "sys_platform == 'win32' and platform_machine == 'AMD64'" },
+    { index = "pytorch-cpu", marker = "sys_platform != 'win32' or platform_machine != 'AMD64'" },
+]
+
+[[tool.uv.index]]
+name = "pytorch-cpu"
+url = "https://download.pytorch.org/whl/cpu"
+explicit = true
+
+[[tool.uv.index]]
+name = "pytorch-cu128"
+url = "https://download.pytorch.org/whl/cu128"
+explicit = true
