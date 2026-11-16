@@ -9,14 +9,24 @@ load_dotenv(override=True)
 
 models: dict[str, BaseChatModel] = {
     # Groq - Open-weight models
-    "openai/gpt-oss-20b": ChatGroq(
+    "openai/gpt-oss-20b-low": ChatGroq(
         model="openai/gpt-oss-20b",
+          reasoning_effort="low",
         temperature=0,
     ),
-    "openai/gpt-oss-120b": ChatGroq(
+    "openai/gpt-oss-20b": ChatGroq(
+            model="openai/gpt-oss-20b",
+            temperature=0,
+        ),
+    "openai/gpt-oss-120b-low": ChatGroq(
         model="openai/gpt-oss-120b",
+        reasoning_effort="low",
         temperature=0,
     ),
+       "openai/gpt-oss-120b": ChatGroq(
+            model="openai/gpt-oss-120b",
+            temperature=0,
+        ),
     "qwen/qwen3.8-27b": ChatGroq(
         model="qwen/qwen3.8-27b",
         temperature=0,
