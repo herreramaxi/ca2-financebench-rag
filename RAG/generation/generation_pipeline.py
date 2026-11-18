@@ -1,6 +1,6 @@
 from dataclasses import dataclass
 from langchain.chat_models import BaseChatModel
-from RAG.retrieval.retriever_base import RetrieverBase
+from rag.retrieval.retriever_base import RetrieverBase
 
 @dataclass
 class GenerationPipeline:

@@ -1,5 +1,6 @@
 from attr import dataclass
 from langchain.embeddings import Embeddings
+from langchain_community.retrievers import BM25Retriever
 from pandas import DataFrame
 from tqdm.auto import tqdm
 from pathlib import Path
@@ -19,7 +20,9 @@ class IndexingPipeline:
     embeddings: Embeddings
     indexes_folder_path:str = "vectorestores"
     override_index:bool = False
-
+    bm25_enabled:bool  = False
+    bm25_retriever: BM25Retriever | None = None
+    
     def load_and_split(self, path):
         docs = self.loader(path).load()
         return self.text_splitter.split_documents(docs)   
@@ -37,9 +40,6 @@ class IndexingPipeline:
                 
             doc_paths = sorted(dataframe['doc_path'].unique())
             vectorstore = None
-            total_chunks = 0
-                    
-            print(f"Indexing {len(doc_paths)} documents...")
             all_chunks = []            
             
             for path in tqdm(doc_paths, "Loading PDFs"):           
@@ -50,9 +50,14 @@ class IndexingPipeline:
             
             # tqdm.write(f"Embedding {path}: {len(chunks):,} chunks")
             
+            print(f"Indexing {len(doc_paths)} documents...")
             vectorstore = FAISS.from_documents(documents=all_chunks,embedding=self.embeddings)                                    
             vectorstore.save_local(index_path)   
-            print(f"Saved {total_chunks:,} chunks to index {index_path}") 
+            print(f"Saved {len(all_chunks):,} chunks to index {index_path}") 
+            
+            if self.bm25_enabled:
+                print(f"Indexing (BM25) {len(doc_paths)} documents...")
+                self.bm25_retriever = BM25Retriever.from_documents(all_chunks)                
         else:
             print(f"Loading Index: '{index_path}'...")
             
