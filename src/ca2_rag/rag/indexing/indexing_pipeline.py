@@ -1,3 +1,5 @@
+import pickle
+
 from attr import dataclass
 from langchain.embeddings import Embeddings
 from langchain_community.retrievers import BM25Retriever
@@ -31,7 +33,8 @@ class IndexingPipeline:
         embedding_model_name = (getattr(self.embeddings,"model_name", None) or self.embeddings.model or "model_NA").replace("/", "_")        
         folder_path = create_experiments_folder_for(self.experiment_name, self.indexes_folder_path)
         index_path =  folder_path / embedding_model_name / self.suffix
-           
+        bm25_path = index_path / "bm25"
+         
         if not Path.exists(index_path) or self.override_index:
             
             if self.override_index:
@@ -58,11 +61,16 @@ class IndexingPipeline:
             
             if self.bm25_enabled:
                 print(f"Indexing (BM25) {len(doc_paths)} documents...")
-                self.bm25_retriever = BM25Retriever.from_documents(all_chunks)                
-        else:
-            print(f"Loading Index: '{index_path}'...")
+                self.bm25_retriever = BM25Retriever.from_documents(all_chunks)                    
+                with bm25_path.open("wb") as f:
+                    pickle.dump(self.bm25_retriever, f)     
             
+        print(f"Loading index: {index_path}")
         index = FAISS.load_local(folder_path=index_path, embeddings=self.embeddings, allow_dangerous_deserialization=True)
-        
+        if self.bm25_enabled:            
+            with bm25_path.open("rb") as f:
+                print(f"Loading bm25 index: {bm25_path}")
+                self.bm25_retriever = pickle.load(f)
+                
         return index
                 
