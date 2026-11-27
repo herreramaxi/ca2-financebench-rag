@@ -7,12 +7,12 @@ from langchain_core.documents import Document
 class RetrieverFAISS(RetrieverBase):
     index: FAISS
     
-    def retrieve_documents(self, query: str, k: int= 5)  ->list[Document]:
+    def retrieve_documents(self, query: str, k: int= 10)  ->list[Document]:
         print("RetrieverFAISS: retrieve_documents")
         docs = self.index.similarity_search(query, k=k)
         return docs
     
-    def retrieve_documents_with_scores(self, query: str, k: int= 5) -> tuple[list[Document], list[float]]:
+    def retrieve_documents_with_scores(self, query: str, k: int= 10) -> tuple[list[Document], list[float]]:
         pairs = self.index.similarity_search_with_score(query, k=k)
         docs = [doc for doc, _score in pairs]
         scores = [float(score) for _doc, score in pairs]

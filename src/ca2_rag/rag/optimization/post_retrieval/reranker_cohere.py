@@ -1,23 +1,24 @@
 from dataclasses import dataclass
 from dotenv import load_dotenv
 from openrouter import OpenRouter
-from ca2_rag.rag.retrieval.retriever_decorator import RetrieverDecorator
+from ca2_rag.rag.retrieval.retriever_base import RetrieverBase
 from langchain_core.documents import Document
 import os
 
+#https://platform.claude.com/cookbook/capabilities-contextual-embeddings-guide
 @dataclass
-class ReRankerCohere(RetrieverDecorator):
+class ReRankerCohere(RetrieverBase):
+    retriever: RetrieverBase
     model :str = "cohere/rerank-5-pro"
-    reranker_candidates: int = 100
     client : OpenRouter | None = None
     
     def __post_init__(self):
         load_dotenv()
         self.client = OpenRouter(api_key = os.environ["OPENROUTER_API_KEY"])
             
-    def retrieve_documents(self, query: str, k: int= 5)->list[Document]:        
+    def retrieve_documents(self, query: str, k: int= 10)->list[Document]:        
         print("ReRankerCohere: retrieve_documents")
-        retrieved_docs = self.decorated_retriever.retrieve_documents(query, self.reranker_candidates)
+        retrieved_docs = self.retriever.retrieve_documents(query, k * 10)
         passages = [doc.page_content for doc in retrieved_docs]
         response = self.client.rerank.rerank(
             model= self.model,
@@ -27,3 +28,6 @@ class ReRankerCohere(RetrieverDecorator):
             )
         
         return [retrieved_docs[result.index] for result in response.results]
+
+    def retrieve_documents_with_scores(self, query, k = 10):
+        raise NotImplementedError

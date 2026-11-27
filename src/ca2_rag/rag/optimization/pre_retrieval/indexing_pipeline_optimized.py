@@ -1,6 +1,5 @@
 import pickle
-
-from attr import dataclass
+from dataclasses import dataclass, field
 from langchain.embeddings import Embeddings
 from langchain_community.retrievers import BM25Retriever
 from langsmith import BaseModel
@@ -10,6 +9,8 @@ from pathlib import Path
 from langchain_core.document_loaders import BaseLoader
 from langchain_text_splitters import TextSplitter
 from langchain_community.vectorstores import FAISS
+from ca2_rag.llm import get_llm
+from ca2_rag.rag.optimization.pre_retrieval.documents_summarizer import DocumentsSummarizer
 from ca2_rag.utils import create_experiments_folder_for
 from ca2_rag.timed import timed
 
@@ -19,13 +20,19 @@ class IndexingPipelineOptimized:
     text_splitter: TextSplitter
     embeddings: Embeddings
     use_summary: bool = False
-    model: BaseModel | None = None
+    model: BaseModel = field(
+        default_factory=lambda: get_llm("openai/gpt-oss-120b", reasoning_effort="low")
+    )   
     experiment_name:str = ""
     suffix:str = ""
     indexes_folder_path:str = "vectorestores"
     override_index:bool = False
     bm25_enabled:bool  = False
     bm25_retriever: BM25Retriever | None = None
+    summarizer : DocumentsSummarizer | None = None
+    
+    def __post_init__(self):
+        self.summarizer = DocumentsSummarizer(self.model)
     
     def load_and_split(self, path):
         docs = self.loader(path).load()
@@ -38,7 +45,7 @@ class IndexingPipelineOptimized:
         if self.use_summary:
             if not self.model:
                 raise ValueError("Provide Model as parameter when use_summary is enabled")
-            
+                        
             filtered= documents[:top_pages] if top_pages else documents
             #take the first 20 pages so llm calls go faster and we get a relevant summary of the doc wihtout wasting lot of tokens and time
             full_doc_content = "\n".join(d.page_content for d in filtered)
@@ -83,24 +90,33 @@ class IndexingPipelineOptimized:
                 loader_instance = self.loader(path)
                 documents = loader_instance.load()    
                 chunks= self.text_splitter.split_documents(documents)
-                doc_summary = self.get_doc_summary(documents)    
+                doc_summary =  self.summarizer.get_docs_summary(documents) if self.use_summary else ""
                 
-                for chunk in chunks:   
+                for chunk in chunks:
+                    original_content = chunk.page_content
                     page = chunk.metadata["page"] + 1
                     stem = Path(chunk.metadata["source"]).stem  # from '../pdfs/3M_2018_10K.pdf' to "3M_2018_10K"
                     parts= stem.split("_") # I should get: 3M, 2018, 10K
                     prefix = f"page: {page}"
-                    
+
                     if len(parts) == 3:
-                        company, year, form = parts                        
-                        prefix+= f", company: {company}, year: {year}, form: {form}"    
+                        company, year, form = parts
+                        prefix+= f", company: {company}, year: {year}, form: {form}"
+                        chunk.metadata["company"] = company
+                        chunk.metadata["year"] = year
+                        chunk.metadata["form"] = form
                     else:
                         print(f"skipping chunk prefix (company, year, form) for stem: {stem}")
-                    
+
+                    chunk.metadata["original_content"] = original_content
+                    chunk.metadata["prefix"] = prefix
+                    chunk.metadata["document_summary"] = doc_summary
+
+                    embedded = prefix
                     if doc_summary:
-                        prefix+= f"\ndocument summary: {doc_summary}"
-                        
-                    chunk.page_content  = f"{prefix}\n\n{chunk.page_content}"
+                        embedded+= f"\ndocument summary: {doc_summary}"
+
+                    chunk.page_content = f"{embedded}\n\n{original_content}"
                     
                 all_chunks.extend(chunks)
             

@@ -6,8 +6,8 @@ from langchain_core.documents import Document
 class RetrieverDecorator(RetrieverBase):
     decorated_retriever: RetrieverBase
     
-    def retrieve_documents(self, query: str, k: int= 5) ->list[Document]:
+    def retrieve_documents(self, query: str, k: int= 10) ->list[Document]:
         return self.decorated_retriever.retrieve_documents(query, k)
     
-    def retrieve_documents_with_scores(self, query: str, k: int= 5) -> tuple[list[Document], list[float]]:
+    def retrieve_documents_with_scores(self, query: str, k: int= 10) -> tuple[list[Document], list[float]]:
         return self.decorated_retriever.retrieve_documents_with_scores(query, k) 

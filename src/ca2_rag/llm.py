@@ -1,123 +1,62 @@
-from typing import Literal
 from dotenv import load_dotenv
-from langchain_groq import ChatGroq
-from langchain_deepseek import ChatDeepSeek
-from langchain_openai import ChatOpenAI
 from langchain_core.language_models.chat_models import BaseChatModel
+from langchain_deepseek import ChatDeepSeek
+from langchain_groq import ChatGroq
+from langchain_openai import ChatOpenAI
 
 load_dotenv(override=True)
 
+
+def _openai(model: str, **kwargs) -> ChatOpenAI:
+    return ChatOpenAI(model=model, max_retries=3, timeout=60, **kwargs)
+
+
+def _groq(model: str, **kwargs) -> ChatGroq:
+    return ChatGroq(model=model, temperature=0, **kwargs)
+
+
+def _deepseek(model: str, **kwargs) -> ChatDeepSeek:
+    return ChatDeepSeek(model=model, temperature=0, max_retries=3, timeout=60, **kwargs)
+
+
 models: dict[str, BaseChatModel] = {
-    # Groq - Open-weight models
-    "openai/gpt-oss-20b": ChatGroq(
-        model="openai/gpt-oss-20b",
-        temperature=0,
+    "openai/gpt-oss-20b": _groq("openai/gpt-oss-20b"),
+    "openai/gpt-oss-20b-low": _groq("openai/gpt-oss-20b", reasoning_effort="low"),
+    "openai/gpt-oss-120b": _groq("openai/gpt-oss-120b"),
+    "openai/gpt-oss-120b-high": _groq(
+        "openai/gpt-oss-120b", reasoning_effort="high", max_retries=3
     ),
-    "openai/gpt-oss-120b": ChatGroq(
-        model="openai/gpt-oss-120b",
-        temperature=0,
+    "qwen/qwen3.8-27b": _groq("qwen/qwen3.8-27b"),
+    "gpt-5-nano": _openai("gpt-5-nano", reasoning_effort="low"),
+    "gpt-5.5": _openai("gpt-5.5", reasoning_effort="low"),
+    "gpt-6-luna": _openai("gpt-6-luna", reasoning_effort="medium"),
+    "gpt-6-luna-none": _openai("gpt-6-luna", reasoning_effort="none"),
+    "gpt-6-luna-low": _openai("gpt-6-luna", reasoning_effort="low"),
+    "gpt-6-luna-medium": _openai(
+        "gpt-6-luna",
+        reasoning_effort=None,
+        reasoning={"effort": "medium", "summary": "auto"},
+        output_version="responses/v1",
     ),
-    "qwen/qwen3.8-27b": ChatGroq(
-        model="qwen/qwen3.8-27b",
-        temperature=0,
-    ),  
-    # Agent: OpenAI model
-    "gpt-5-nano": ChatOpenAI(
-        model="gpt-5-nano",
-        reasoning_effort="low",
-        max_retries=3,
-        timeout=60,
-    ),
-    #expensive
-    "gpt-5.5": ChatOpenAI(
-        model="gpt-5.5",
-        reasoning_effort="low",
-        max_retries=3,
-        timeout=60,
-    ),
-    "gpt-6-luna": ChatOpenAI(
-        model="gpt-6-luna",
-        reasoning_effort="medium",
-        max_retries=3,
-        timeout=60,
-    ),
-    "gpt-6.2-sol": ChatOpenAI(
-        model="gpt-6.2-sol",
-        reasoning_effort="medium",
-        max_retries=3,
-        timeout=60,
-    ),
-    "gpt-6.2-astra": ChatOpenAI(
-        model="gpt-6.2-astra",
-        reasoning_effort="medium",
-        max_retries=3,
-        timeout=60,
-    ),
-    "gpt-6-astra": ChatOpenAI(
-        model="gpt-6-astra",
-        reasoning_effort="low",
-        max_retries=3,
-        timeout=60,
-    ),
-    # Agent: fast DeepSeek model
-     "deepseek-flash": ChatDeepSeek(
-            model="deepseek-flash",
-            temperature=0,
-            max_retries=3,
-            timeout=60,
-        ),
-    "deepseek-flash-low": ChatDeepSeek(
-        model="deepseek-flash",
-        reasoning_effort="low",
-        temperature=0,
-        max_retries=3,
-        timeout=60,
-    ),   
-    # Fixed evaluation judge
-    "deepseek-v4-pro": ChatDeepSeek(
-        model="deepseek-v4-pro",
-        temperature=0,
-        max_retries=3,
-        timeout=60,
-        #https://github.com/deepseek-ai/DeepSeek-V3/issues/1376
+    "gpt-6.2-sol": _openai("gpt-6.2-sol"),
+    "gpt-6.2-sol-medium": _openai("gpt-6.2-sol", reasoning_effort="medium"),
+    "gpt-6.2-astra": _openai("gpt-6.2-astra", reasoning_effort="medium"),
+    "gpt-6.2-astra-medium": _openai("gpt-6.2-astra", reasoning_effort="medium"),
+    "gpt-6.2-astra-max": _openai("gpt-6.2-astra", reasoning_effort="max"),
+    "gpt-6-astra": _openai("gpt-6-astra", reasoning_effort="low"),
+    "deepseek-flash": _deepseek("deepseek-flash"),
+    "deepseek-flash-low": _deepseek("deepseek-flash", reasoning_effort="low"),
+    # https://github.com/deepseek-ai/DeepSeek-V3/issues/1376
+    "deepseek-v4-pro": _deepseek(
+        "deepseek-v4-pro",
         extra_body={"thinking": {"type": "disabled"}},
     ),
 }
 
-ReasoningSummary = Literal["auto", "concise", "detailed"]
 
-def get_llm(
-    model_name: str,
-    *,
-    reasoning_effort: str | None = None,
-    reasoning_summary: ReasoningSummary | None = None,
-) -> BaseChatModel:
-    """Get a registered model with optional OpenAI reasoning settings."""
+def get_llm(model_name: str, **kwargs) -> BaseChatModel:
+    """Return the registered model, or a copy with kwargs applied."""
     model = models[model_name]
-    if reasoning_effort is None and reasoning_summary is None:
+    if not kwargs:
         return model
-    if not isinstance(model, ChatOpenAI):
-        raise ValueError("Reasoning overrides in get_llm are only supported for OpenAI models.")
-    if model.reasoning is None and reasoning_summary is None:
-        return model.model_copy(update={"reasoning_effort": reasoning_effort})
-
-    reasoning = dict(model.reasoning or {})
-    reasoning["effort"] = reasoning_effort or reasoning.get("effort") or model.reasoning_effort
-    if reasoning_summary is not None:
-        reasoning["summary"] = reasoning_summary
-    return model.model_copy(update={
-        "reasoning_effort": None,
-        "reasoning": reasoning,
-        "output_version": "responses/v1",
-    })
-
-
-# Keep the model names used by existing notebooks.
-models.update({
-    "gpt-6-luna-none": get_llm("gpt-6-luna", reasoning_effort="none"),
-    "gpt-6-luna-low": get_llm("gpt-6-luna", reasoning_effort="low"),
-    "gpt-6-luna-medium": get_llm("gpt-6-luna", reasoning_summary="auto"),
-    "gpt-6.2-sol-medium": models["gpt-6.2-sol"],
-    "gpt-6.2-astra-medium": models["gpt-6.2-astra"],
-    "gpt-6.2-astra-max": get_llm("gpt-6.2-astra", reasoning_effort="max"),
-})
+    return model.model_copy(update=kwargs)

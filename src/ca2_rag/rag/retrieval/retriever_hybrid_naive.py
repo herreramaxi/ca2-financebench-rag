@@ -7,18 +7,18 @@ from ca2_rag.rag.retrieval.retriever_faiss import RetrieverFAISS
 from langchain_core.documents import Document
 
 # @dataclass
-# class RetrieverHybridFAISS(RetrieverFAISS):
+# class RetrieverHybridNaive(RetrieverFAISS):
 #     index: FAISS
 #     bm25_retriever :BM25Retriever
     
-    # def retrieve_documents(self, query: str, k: int= 5)->list[Document]:     
+    # def retrieve_documents(self, query: str, k: int= 10)->list[Document]:     
     #     dense_results = super().retrieve_documents(query, k)
     #     sparse_results= self.bm25_retriever.invoke(query)[:k] or []
     #     documents = dense_results + sparse_results
         
     #     return documents        
             
-    # def retrieve_documents_with_scores(self, query: str, k: int= 5) -> tuple[list[Document], list[float]]:
+    # def retrieve_documents_with_scores(self, query: str, k: int= 10) -> tuple[list[Document], list[float]]:
     #     dense_results, scores = super().retrieve_documents_with_scores(query, k=k)
     #     sparse_results = self.bm25_retriever.invoke(query)[:k] or []
     #     documents = dense_results + sparse_results
@@ -29,14 +29,15 @@ from langchain_core.documents import Document
     #     return documents, combined_scores
 
 @dataclass        
-class RetrieverHybridFAISS(RetrieverDecorator):
-    bm25_retriever :BM25Retriever
-    
-    def retrieve_documents(self, query: str, k: int= 5)->list[Document]:
-        print("RetrieverHybridFAISS: retrieve_documents")
-        dense_results = self.decorated_retriever.retrieve_documents(query, k)
-        sparse_results= self.bm25_retriever.invoke(query)[:k] or []
-        return self._deduplicate(dense_results + sparse_results)
+class RetrieverHybridNaive(RetrieverBase):
+    dense_retriever: RetrieverBase
+    sparse_retriever: RetrieverBase 
+
+    def retrieve_documents(self, query: str, k: int= 10)->list[Document]:
+        print("RetrieverHybridNaive: retrieve_documents")
+        dense_results = self.dense_retriever.retrieve_documents(query, k)
+        sparse_results= self.sparse_retriever.retrieve_documents(query, k)
+        return self._deduplicate(dense_results + sparse_results)[:k]
 
     def _deduplicate(self, documents: list[Document]) -> list[Document]:
         unique: list[Document] = []
@@ -48,3 +49,6 @@ class RetrieverHybridFAISS(RetrieverDecorator):
             seen.add(key)
             unique.append(doc)
         return unique
+
+    def retrieve_documents_with_scores(self, query, k = 10):
+        raise NotImplementedError
