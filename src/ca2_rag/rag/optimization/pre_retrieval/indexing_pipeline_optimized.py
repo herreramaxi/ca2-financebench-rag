@@ -45,8 +45,7 @@ class IndexingPipelineOptimized:
         index_path =  folder_path / embedding_model_name / self.suffix
         bm25_path = index_path / "bm25"
          
-        if not Path.exists(index_path) or self.override_index:
-            
+        if not Path.exists(index_path) or self.override_index:            
             if self.override_index:
                 print(f"override_index is True, index will be overriden: {index_path}...")
             else:

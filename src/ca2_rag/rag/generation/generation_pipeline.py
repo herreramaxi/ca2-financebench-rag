@@ -1,12 +1,15 @@
 from dataclasses import dataclass
 from langchain.chat_models import BaseChatModel
+from ca2_rag.rag.generation.generation_pipeline_base import GenerationPipelineBase
 from ca2_rag.rag.retrieval.retriever_base import RetrieverBase
+from ca2_rag.timed import timed
 
 @dataclass
-class GenerationPipeline:
+class GenerationPipeline(GenerationPipelineBase):
     retriever: RetrieverBase
     model: BaseChatModel
         
+    @timed
     def invoke(self, query, k=10):
         retrieved_docs = self.retriever.retrieve_documents(query, k=k)
         retrieved_context= str.join("\n",[f"CHUNK #{index}: {doc.page_content}" for index, doc in enumerate(retrieved_docs)])
