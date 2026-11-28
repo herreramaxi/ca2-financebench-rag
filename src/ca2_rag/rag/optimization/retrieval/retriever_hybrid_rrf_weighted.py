@@ -5,7 +5,7 @@ from ca2_rag.rag.retrieval.retriever_base import RetrieverBase
 #ref: https://cormack.uwaterloo.ca/cormacksigir09-rrf.pdf
 @dataclass
 class RetrieverHybridRRFWeighted(RetrieverBase):
-    """"Retriever Reciprocal Ranking Fusion (RRF)"""
+    """"Retriever Reciprocal Ranking Fusion (RRF) with weights (0.8 dense retrieval and 0.2 sparse retieval)"""
     dense_retriever: RetrieverBase
     sparse_retriever: RetrieverBase   
     num_chunks_to_recall : int = 150

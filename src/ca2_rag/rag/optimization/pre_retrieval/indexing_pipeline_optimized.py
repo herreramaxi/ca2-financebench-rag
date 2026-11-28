@@ -39,36 +39,6 @@ class IndexingPipelineOptimized:
         return self.text_splitter.split_documents(docs)   
 
     @timed
-    def get_doc_summary(self, documents, top_pages:int = 20):
-        doc_summary = ""
-        
-        if self.use_summary:
-            if not self.model:
-                raise ValueError("Provide Model as parameter when use_summary is enabled")
-                        
-            filtered= documents[:top_pages] if top_pages else documents
-            #take the first 20 pages so llm calls go faster and we get a relevant summary of the doc wihtout wasting lot of tokens and time
-            full_doc_content = "\n".join(d.page_content for d in filtered)
-            print(f"full content: {len(full_doc_content)}")
-            # summary_prompt = f"Summarize the given document in a single paragraph\ndocument: {full_doc_content}"
-            # summary_prompt = f"""Summarize this document in at most 50 words.
-            #     The summary will be prepended to text chunks to improve retrieval relevance.
-            #     Focus on the most important information and return only the summary.
-
-            #     <document>
-            #     {full_doc_content}
-            #     </document>"""
-            summary_prompt = f"""Describe the document in at most 50 words for contextual retrieval.
-                Focus on what the document covers rather than summarizing specific results.
-                Return only the summary.
-
-                <document>
-                {full_doc_content}
-                </document>"""
-            doc_summary = self.model.invoke(summary_prompt).text
-        return doc_summary            
-            
-    @timed
     def invoke(self, dataframe: DataFrame):     
         embedding_model_name = (getattr(self.embeddings,"model_name", None) or self.embeddings.model or "model_NA").replace("/", "_")        
         folder_path = create_experiments_folder_for(self.experiment_name, self.indexes_folder_path)
@@ -97,7 +67,7 @@ class IndexingPipelineOptimized:
                     page = chunk.metadata["page"] + 1
                     stem = Path(chunk.metadata["source"]).stem  # from '../pdfs/3M_2018_10K.pdf' to "3M_2018_10K"
                     parts= stem.split("_") # I should get: 3M, 2018, 10K
-                    prefix = f"page: {page}"
+                    prefix = f"source: {chunk.metadata["source"]}, page: {page}"
 
                     if len(parts) == 3:
                         company, year, form = parts

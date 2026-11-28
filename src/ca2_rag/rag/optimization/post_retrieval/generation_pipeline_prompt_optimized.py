@@ -14,20 +14,30 @@ class GenerationPipelinePromptOptimized:
                                           {doc.metadata['original_content']}"""
                                           for index, doc in enumerate(retrieved_docs)])
         
-        augmented_prompt = f"""You have been tasked with helping us to answer the following query:
-<query>
+
+        augmented_prompt = f"""You have been tasked with helping us to answer the following question:
+<QUESTION>
 {query}
-</query>
+</QUESTION>
 
-You have access to the following documents which are meant to provide context as you answer the query:
-<documents>
+You have access to the following documents which are meant to provide context as you answer the question:
+<DOCUMENTS>
 {retrieved_context}
-</documents>
+</DOCUMENTS>
 
-**Important:**
-- Please remain faithful to the underlying context, and only deviate from it if you are 100% sure that you know the answer already.
-- If the question cannot be answered based on the provided context, say that you don't know.
-- Answer the question now, and avoid providing preamble such as 'Here is the answer', etc."""      
+**Answering rules:**
+- Use only the documents above. Do not use outside knowledge.
+- If the documents do not contain the answer, say that you don't know.
+- Give the figure exactly as stated, including units.
+- Answer directly, with no preamble.
+
+**Citation rules:**
+- Put the document id in square brackets immediately after each claim, for example [1].
+- If several documents support the same claim, cite each one, for example [1][2].
+- Cite a document only if the claim appears in that document.
+- If you do not know, cite nothing.
+- After the answer, list only the documents you cited, one per line, copying the header values unchanged:
+  [1] source: <source>, page: <page>"""
 
         response = self.model.invoke(augmented_prompt)
         return response, retrieved_docs
