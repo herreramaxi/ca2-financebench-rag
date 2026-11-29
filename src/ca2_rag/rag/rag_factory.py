@@ -1,10 +1,10 @@
 from dataclasses import dataclass
 from langchain.chat_models import BaseChatModel
 from langchain_community.document_loaders import PyMuPDFLoader
-from langchain_openai import OpenAIEmbeddings
 from langchain_text_splitters import RecursiveCharacterTextSplitter
 from pandas import DataFrame
 
+from ca2_rag.llm import get_embeddings
 from ca2_rag.rag.generation.generation_pipeline import GenerationPipeline
 from ca2_rag.rag.indexing.indexing_pipeline import IndexingPipeline
 from ca2_rag.rag.optimization.post_retrieval.generation_pipeline_optimized import GenerationPipelineOptimized
@@ -33,7 +33,7 @@ class RagFactory():
             override_index=override_index,
             loader=PyMuPDFLoader, 
             text_splitter=RecursiveCharacterTextSplitter(chunk_size=self.chunk_size, chunk_overlap=self.chunk_overlap),
-            embeddings=OpenAIEmbeddings(model=self.embedding_model, show_progress_bar=True)
+            embeddings=get_embeddings(self.embedding_model, show_progress_bar=True)
         )
 
         index = index_pipeline.invoke(dataframe)
@@ -54,7 +54,7 @@ class RagFactory():
             override_index=override_index,
             loader=PyMuPDFLoader, 
             text_splitter=RecursiveCharacterTextSplitter(chunk_size=self.chunk_size, chunk_overlap=self.chunk_overlap),
-            embeddings=OpenAIEmbeddings(model=self.embedding_model,show_progress_bar=True),
+            embeddings=get_embeddings(self.embedding_model, show_progress_bar=True),
             bm25_enabled=True
         )
 
@@ -71,14 +71,15 @@ class RagFactory():
                                 model: BaseChatModel,
                                 dataframe: DataFrame,
                                 experiment_name:str = "Final",
-                                override_index : bool = False):                
+                                override_index : bool = False,
+                                citation_enabled: bool = False):                
             index_pipeline = IndexingPipelineOptimized(
                 experiment_name=experiment_name,
                 suffix= "optimized",
                 override_index=override_index,
                 loader=PyMuPDFLoader, 
                 text_splitter=RecursiveCharacterTextSplitter(chunk_size=self.chunk_size, chunk_overlap=self.chunk_overlap),
-                embeddings=OpenAIEmbeddings(model=self.embedding_model,show_progress_bar=True),
+                embeddings=get_embeddings(self.embedding_model, show_progress_bar=True),
                 bm25_enabled=True          
             )
     
@@ -87,7 +88,7 @@ class RagFactory():
             sparse_retriever = RetrieverBM25(index_pipeline.bm25_retriever)
             hybrid_retriever = RetrieverHybridRRFWeighted(dense_retriever= dense_retriever, sparse_retriever=sparse_retriever)
             reranker = ReRankerCohere(hybrid_retriever)
-            generation_pipeline = GenerationPipelineOptimized(retriever = reranker, model = model)
+            generation_pipeline = GenerationPipelineOptimized(retriever = reranker, model = model, citation_enabled=citation_enabled)
             
             return generation_pipeline
     

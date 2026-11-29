@@ -10,7 +10,8 @@ class GenerationPipeline(GenerationPipelineBase):
     model: BaseChatModel
         
     @timed
-    def invoke(self, query, k=10):
+    def invoke(self, query, k=10, model: BaseChatModel|None = None):    
+        model = model if model else self.model
         retrieved_docs = self.retriever.retrieve_documents(query, k=k)
         retrieved_context= str.join("\n",[f"CHUNK #{index}: {doc.page_content}" for index, doc in enumerate(retrieved_docs)])
         augmented_prompt = f"""Given the filing context below answer the question.
@@ -27,5 +28,5 @@ class GenerationPipeline(GenerationPipelineBase):
         - If the question cannot be answered based on the provided context, say that you don't know.
         """
             
-        response = self.model.invoke(augmented_prompt)
+        response = model.invoke(augmented_prompt)
         return response, retrieved_docs
