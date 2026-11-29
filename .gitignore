@@ -222,4 +222,6 @@ __marimo__/
 # Streamlit
 .streamlit/secrets.toml
 
-notebooks/experiments
+notebooks/experiments/*
+!notebooks/experiments/Final_v10/
+!notebooks/experiments/Final_v11/
