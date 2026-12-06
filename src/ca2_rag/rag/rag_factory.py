@@ -26,11 +26,13 @@ class RagFactory():
                             model: BaseChatModel,
                             dataframe: DataFrame,
                             experiment_name:str = "Final",
-                            override_index : bool = False):                
+                            override_index : bool = False,
+                            experiments_root: str = "experiments"):                
         index_pipeline = IndexingPipeline(
             experiment_name=experiment_name,
             suffix= "baseline",
             override_index=override_index,
+            experiments_root=experiments_root,
             loader=PyMuPDFLoader, 
             text_splitter=RecursiveCharacterTextSplitter(chunk_size=self.chunk_size, chunk_overlap=self.chunk_overlap),
             embeddings=get_embeddings(self.embedding_model, show_progress_bar=True)
@@ -47,11 +49,13 @@ class RagFactory():
                             model: BaseChatModel,
                             dataframe: DataFrame,
                             experiment_name:str = "Final",
-                            override_index : bool = False):                
+                            override_index : bool = False,
+                            experiments_root: str = "experiments"):                
         index_pipeline = IndexingPipeline(
             experiment_name=experiment_name,
             suffix= "hybrid",
             override_index=override_index,
+            experiments_root=experiments_root,
             loader=PyMuPDFLoader, 
             text_splitter=RecursiveCharacterTextSplitter(chunk_size=self.chunk_size, chunk_overlap=self.chunk_overlap),
             embeddings=get_embeddings(self.embedding_model, show_progress_bar=True),
@@ -72,11 +76,13 @@ class RagFactory():
                                 dataframe: DataFrame,
                                 experiment_name:str = "Final",
                                 override_index : bool = False,
-                                citation_enabled: bool = False):                
+                                citation_enabled: bool = False,
+                                experiments_root: str = "experiments"):                
             index_pipeline = IndexingPipelineOptimized(
                 experiment_name=experiment_name,
                 suffix= "optimized",
                 override_index=override_index,
+                experiments_root=experiments_root,
                 loader=PyMuPDFLoader, 
                 text_splitter=RecursiveCharacterTextSplitter(chunk_size=self.chunk_size, chunk_overlap=self.chunk_overlap),
                 embeddings=get_embeddings(self.embedding_model, show_progress_bar=True),

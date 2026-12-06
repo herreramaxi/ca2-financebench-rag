@@ -11,9 +11,10 @@ class DatasetManager:
     dataset_path:str = "PatronusAI/financebench"
     pdfs_dir:str = "../pdfs"
     dataset_folder= "datasets"
+    experiments_root: str = "experiments"
         
     def load_dataset(self, force_reload:bool=False, top_n:int=None) -> pd.DataFrame:   
-        folder_path = create_experiments_folder_for(self.experiments_folder_path,self.dataset_folder)           
+        folder_path = create_experiments_folder_for(self.experiments_folder_path, self.dataset_folder, self.experiments_root)           
         top_n_suffix = f"_{top_n}" if top_n else ""
         file_path = folder_path / f"{"financebench_train"}{top_n_suffix}.parquet"
         if not Path.exists(Path(file_path)) or force_reload:

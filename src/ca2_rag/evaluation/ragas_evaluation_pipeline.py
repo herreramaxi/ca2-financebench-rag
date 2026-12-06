@@ -55,7 +55,7 @@ class RagasEvaluationPipeline:
 
         my_run_config = RunConfig(
             max_workers=3,       # Allow the three metrics for a row to overlap.
-            timeout=120,         # Default is 180s. Lowering this prevents hung requests from stalling a run.
+            timeout=240,         # Default is 180s. Lowering this prevents hung requests from stalling a run.
             max_retries=3,       # Default is 10. Controls retry attempts on transient network or rate-limit errors.
             max_wait=60          # Default is 60s. Maximum wait time between exponential backoff retries.
         )

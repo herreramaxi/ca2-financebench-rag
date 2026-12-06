@@ -3,12 +3,14 @@ from langchain.chat_models import BaseChatModel
 from ca2_rag.rag.generation.generation_pipeline_base import GenerationPipelineBase
 from ca2_rag.rag.retrieval.retriever_base import RetrieverBase
 from ca2_rag.timed import timed
+from ca2_rag.tracing import traced
 
 @dataclass
 class GenerationPipeline(GenerationPipelineBase):
     retriever: RetrieverBase
     model: BaseChatModel
         
+    @traced("chain")
     @timed
     def invoke(self, query, k=10, model: BaseChatModel|None = None):    
         model = model if model else self.model

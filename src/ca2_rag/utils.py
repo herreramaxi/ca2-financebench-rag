@@ -7,10 +7,11 @@ def create_folder(path:str):
     Path(path).mkdir(parents=True,exist_ok=True)
     
     
-def create_experiments_folder_for(experiment_name: str, folder: str):
-    folder_path = f"{ "experiments/" + (experiment_name if experiment_name else ".")}/{folder}"
-    create_folder(folder_path)
-    
-    return Path(folder_path)
+def create_experiments_folder_for(experiment_name: str, folder: str, experiments_root: str | Path = "experiments"):
+    name = experiment_name if experiment_name else "."
+    folder_path = Path(experiments_root) / name / folder
+    create_folder(str(folder_path))
+
+    return folder_path
     
     

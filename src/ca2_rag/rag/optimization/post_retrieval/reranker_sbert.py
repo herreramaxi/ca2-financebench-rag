@@ -2,6 +2,7 @@ from dataclasses import dataclass
 from langchain_core.documents import Document
 from sentence_transformers import CrossEncoder
 from ca2_rag.rag.retrieval.retriever_base import RetrieverBase
+from ca2_rag.tracing import traced
 
 #https://huggingface.co/blog/ettin-reranker
 #https://sbert.net/
@@ -17,6 +18,7 @@ class ReRankerSBERT(RetrieverBase):
         self.reranker = CrossEncoder(self.cross_encoder_model)
         print(f"{None if self.reranker is None else type(self.reranker)}")
         
+    @traced("retriever")
     def retrieve_documents(self, query: str, k: int= 10)->list[Document]:
         print("ReRankerSBERT: retrieve_documents")
         #retrieve 10 times the k value: https://platform.claude.com/cookbook/capabilities-contextual-embeddings-guide

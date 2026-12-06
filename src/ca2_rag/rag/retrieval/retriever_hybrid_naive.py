@@ -4,6 +4,7 @@ from langchain_community.vectorstores import FAISS
 from ca2_rag.rag.retrieval.retriever_base import RetrieverBase
 from ca2_rag.rag.retrieval.retriever_decorator import RetrieverDecorator
 from ca2_rag.rag.retrieval.retriever_faiss import RetrieverFAISS
+from ca2_rag.tracing import traced
 from langchain_core.documents import Document
 
 # @dataclass
@@ -33,6 +34,7 @@ class RetrieverHybridNaive(RetrieverBase):
     dense_retriever: RetrieverBase
     sparse_retriever: RetrieverBase 
 
+    @traced("retriever")
     def retrieve_documents(self, query: str, k: int= 10)->list[Document]:
         print("RetrieverHybridNaive: retrieve_documents")
         dense_results = self.dense_retriever.retrieve_documents(query, k)

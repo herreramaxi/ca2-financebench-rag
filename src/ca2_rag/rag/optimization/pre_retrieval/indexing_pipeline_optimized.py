@@ -19,7 +19,7 @@ class IndexingPipelineOptimized:
     loader:type[BaseLoader]
     text_splitter: TextSplitter
     embeddings: Embeddings
-    use_summary: bool = False
+    use_summary: bool = True
     model: BaseModel = field(
         default_factory=lambda: get_llm("openai/gpt-oss-120b", reasoning_effort="low")
     )   
@@ -30,6 +30,7 @@ class IndexingPipelineOptimized:
     bm25_enabled:bool  = False
     bm25_retriever: BM25Retriever | None = None
     summarizer : DocumentsSummarizer | None = None
+    experiments_root: str = "experiments"
     
     def __post_init__(self):
         self.summarizer = DocumentsSummarizer(self.model)
@@ -41,7 +42,7 @@ class IndexingPipelineOptimized:
     @timed
     def invoke(self, dataframe: DataFrame):     
         embedding_model_name = (getattr(self.embeddings,"model_name", None) or self.embeddings.model or "model_NA").replace("/", "_")        
-        folder_path = create_experiments_folder_for(self.experiment_name, self.indexes_folder_path)
+        folder_path = create_experiments_folder_for(self.experiment_name, self.indexes_folder_path, self.experiments_root)
         index_path =  folder_path / embedding_model_name / self.suffix
         bm25_path = index_path / "bm25"
          

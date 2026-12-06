@@ -23,6 +23,7 @@ class IndexingPipeline:
     override_index:bool = False
     bm25_enabled:bool  = False
     bm25_retriever: BM25Retriever | None = None
+    experiments_root: str = "experiments"
     
     def load_and_split(self, path):
         docs = self.loader(path).load()
@@ -31,7 +32,7 @@ class IndexingPipeline:
     @timed
     def invoke(self, dataframe: DataFrame):     
         embedding_model_name = (getattr(self.embeddings,"model_name", None) or self.embeddings.model or "model_NA").replace("/", "_")        
-        folder_path = create_experiments_folder_for(self.experiment_name, self.indexes_folder_path)
+        folder_path = create_experiments_folder_for(self.experiment_name, self.indexes_folder_path, self.experiments_root)
         index_path =  folder_path / embedding_model_name / self.suffix
         bm25_path = index_path / "bm25"
          
