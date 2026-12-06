@@ -63,6 +63,7 @@ def main() -> None:
             fn=get_rag_response,
             chatbot=chatbot,
             title="LADON: Financial Assistant Agent",
-        ).launch()
+        )
 
         # gr.ChatInterface(fn=get_rag_response, title="LADON: Financial Assistant Agent").launch()
+    demo.launch()
