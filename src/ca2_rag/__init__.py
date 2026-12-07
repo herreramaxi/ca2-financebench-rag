@@ -33,12 +33,14 @@ def main() -> None:
     # model = get_llm("gpt-6.2-astra-max")
     agent = RagAgent(model=model, rag=rag_pipeline, use_query_expansion=args.query_expansion)
     if args.mode == "terminal":
-        print("Launching Ladon in terminal mode. Type 'exit' to quit.")
+        print("Launching Ladon in terminal mode. Type 'exit' to quit.\n")
+        print("🤖 Ladon: " + agent.welcome_message + "\n")
         while True:
             question = input("👤 User: ")
             if question.lower() == "exit":
                 break
             response = agent.invoke(question)
+            print()
             print("🤖 Ladon: " + response.text)
     else:
 
@@ -49,21 +51,28 @@ def main() -> None:
             response = agent.invoke(message)
             
             return response.text
-        
-        def on_clear():
-            nonlocal agent
-            agent = RagAgent(model=model, rag=rag_pipeline, use_query_expansion=args.query_expansion)
-            print("Chat history cleared!")
-    
-    with gr.Blocks() as demo:
-        chatbot = gr.Chatbot()
-        chatbot.clear(fn=on_clear)
 
-        gr.ChatInterface(
-            fn=get_rag_response,
-            chatbot=chatbot,
-            title="LADON: Financial Assistant Agent",
-        )
+        welcome_messages = [{"role": "assistant", "content": agent.welcome_message}]
 
-        # gr.ChatInterface(fn=get_rag_response, title="LADON: Financial Assistant Agent").launch()
-    demo.launch()
+        with gr.Blocks() as demo:
+            chatbot = gr.Chatbot(value=welcome_messages)
+            initial_state = list(chatbot.value)
+
+            chat = gr.ChatInterface(
+                fn=get_rag_response,
+                chatbot=chatbot,
+                title="LADON: Financial Assistant Agent",
+            )
+
+            def on_clear():
+                nonlocal agent
+                agent = RagAgent(model=model, rag=rag_pipeline, use_query_expansion=args.query_expansion)
+                print("Chat history cleared!")
+                return list(initial_state), list(initial_state), list(initial_state)
+
+            chatbot.clear(
+                fn=on_clear,
+                outputs=[chatbot, chat.chatbot_state, chat.chatbot_value],
+            )
+
+        demo.launch()

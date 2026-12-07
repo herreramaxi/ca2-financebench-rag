@@ -18,6 +18,11 @@ class RagAgent:
     model:BaseChatModel
     rag: GenerationPipelineBase 
     use_query_expansion: bool = False
+    welcome_message: str = (
+        "Hello! I'm **LADON**, your financial filings assistant. "
+        "Ask me questions about company SEC filings (such as 10-K and 10-Q statements, "
+        "line items, or financial ratios), and I'll answer strictly from the indexed documents."
+    )
     _agent: Any | None = None 
     _message_history: list[BaseMessage] = field(default_factory=list)
     def __post_init__(self):
@@ -44,6 +49,8 @@ class RagAgent:
     - Give figures exactly as stated, including units.
     - If a citation is provided by the RAG response, then the citation block must be copied unchanged.
     - If the RAG answer says it doesn't know, or the chunks look incomplete, call the tool again with a larger k, following the tool description. Stop if a second search still does not contain the answer.
+    - Format output in clean Markdown. Write formulas and calculations as plain readable arithmetic (for example, `365 * ((25,309 + 34,616) / 2) / (111,934 + (16,047 - 11,461)) = 93.86 days`) 
+      never use LaTeX math notation (`\\[...\\]`, `\\(...\\)`, `$$...$$`, `\\frac`, `\\times`).
     - Answer directly, with no preamble."""
     
         if self.use_query_expansion:
